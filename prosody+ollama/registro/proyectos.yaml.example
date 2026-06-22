@@ -1,0 +1,35 @@
+# =============================================================================
+# Configuración multi-proyecto del servicio REST de registro
+# =============================================================================
+# Este fichero declara qué proyectos hospeda el servidor. El servicio lo carga
+# UNA SOLA VEZ al arrancar (no hay recarga en caliente). Para añadir o
+# modificar proyectos: editar este fichero y reiniciar el contenedor.
+#
+# En despliegue (sinbad2.ujaen.es y docker-compose local) se monta como
+# volumen en /etc/registro/proyectos.yaml. Ver doc/plan_implementacion_registro_rest.md §4.
+#
+# Reglas:
+#   - Cada identificador de proyecto cumple ^[a-z][a-z0-9-]{2,40}$.
+#   - "categorias" es una lista no vacía de cadenas en minúsculas, sin tildes
+#     ni espacios (^[a-z][a-z0-9_]{1,30}$).
+#   - "categoria_obligatoria" es opcional; si está, debe pertenecer a "categorias".
+
+proyectos:
+  villa-olivar:
+    descripcion: "Sistema multiagente de respuesta a emergencias en Villa Olivar"
+    categorias:
+      - centralita
+      - bomberos
+      - sanitario
+      - policia
+      - municipal
+    categoria_obligatoria: centralita
+
+  # Plantilla para añadir un nuevo proyecto en el futuro:
+  # tic-tac-toe:
+  #   descripcion: "Sistema multiagente para jugar al 3 en raya"
+  #   categorias:
+  #     - arbitro
+  #     - jugador_x
+  #     - jugador_o
+  #   categoria_obligatoria: arbitro

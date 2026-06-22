@@ -1,0 +1,21 @@
+#!/command/with-contenv sh
+# =============================================================================
+# Longrun — servidor REST FastAPI sobre uvicorn.
+# =============================================================================
+# Levanta el servicio en el puerto 8020 y carga proyectos.yaml desde la ruta
+# REGISTRO_RUTA_PROYECTOS (por defecto /etc/registro/proyectos.yaml, fijada
+# en el Dockerfile). Si el lifespan de FastAPI falla al cargar el YAML,
+# uvicorn termina con código != 0 y s6-overlay aplica su política de
+# backoff o aborta el contenedor según corresponda.
+#
+# Depende de la oneshot verificar-proyectos-yaml para no arrancar nunca con
+# el fichero ausente.
+
+cd /opt/registro
+
+exec /opt/registro/.venv/bin/uvicorn \
+    registro.app:app \
+    --app-dir /opt/registro \
+    --host 0.0.0.0 \
+    --port 8020 \
+    --no-access-log

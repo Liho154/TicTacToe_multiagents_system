@@ -1,0 +1,18 @@
+#!/command/with-contenv sh
+# =============================================================================
+# Longrun — servidor XMPP Prosody.
+# =============================================================================
+# Arranca Prosody en primer plano con el flag -F (foreground), independiente
+# de lo que diga "daemonize" en prosody.cfg.lua. La configuración del
+# proyecto (xmpp/prosody.cfg.lua) se monta en /etc/prosody/prosody.cfg.lua
+# desde el docker-compose.
+#
+# Prosody se niega a ejecutarse como root por seguridad; usamos s6-setuidgid
+# para soltar privilegios al usuario "prosody" que viene con la imagen base
+# prosodyim/prosody:0.12.
+#
+# Si el proceso cae, s6-overlay lo reinicia automáticamente. El contenedor
+# sólo termina si las caídas pasan el umbral de backoff o si el operador
+# envía SIGTERM al contenedor.
+
+exec s6-setuidgid prosody prosody -F

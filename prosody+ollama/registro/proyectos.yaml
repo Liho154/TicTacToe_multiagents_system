@@ -1,0 +1,50 @@
+# =============================================================================
+# Configuración multi-proyecto del servicio REST de registro
+# =============================================================================
+# Este fichero declara qué proyectos hospeda el servidor. El servicio lo carga
+# UNA SOLA VEZ al arrancar (no hay recarga en caliente). Para añadir o
+# modificar proyectos: editar este fichero y reiniciar el contenedor.
+#
+# En despliegue (sinbad2.ujaen.es y docker-compose local) se monta como
+# volumen en /etc/registro/proyectos.yaml. Ver doc/plan_implementacion_registro_rest.md §4.
+#
+# Reglas:
+#   - Cada identificador de proyecto cumple ^[a-z][a-z0-9-]{2,40}$.
+#   - "categorias" es una lista no vacía de cadenas en minúsculas, sin tildes
+#     ni espacios (^[a-z][a-z0-9_]{1,30}$).
+#   - "categoria_obligatoria" es opcional; si está, debe pertenecer a "categorias".
+
+proyectos:
+  villa-olivar:
+    descripcion: "Sistema multiagente de respuesta a emergencias en Villa Olivar"
+    categorias:
+      - centralita
+      - bomberos
+      - sanitario
+      - policia
+      - municipal
+    categoria_obligatoria: centralita
+
+  tic-tac-toe:
+    descripcion: "Torneo multiagente de Tres en Raya con supervisor y modo examen"
+    categorias:
+      - supervisor
+      - jugador
+      - tablero
+    categoria_obligatoria: supervisor
+
+  guion9-meteorologia:
+    descripcion: "Guión 9 (Nivel 3) — Agentes A2A meteorológicos con ADK + Ollama"
+    # 'meteorología' y 'coordinador' son los roles del guión original; el
+    # resto son los roles funcionales de la variante con supervisor y
+    # contrato (Estación Central y cuatro especialistas). El catálogo
+    # mantiene ambos conjuntos para no romper ninguna de las dos ramas.
+    categorias:
+      - meteorologia
+      - coordinador
+      - central
+      - observacion
+      - prediccion
+      - riesgo
+      - agroclima
+    categoria_obligatoria: meteorologia

@@ -1,0 +1,16 @@
+# Excluye del COPY del Dockerfile artefactos que no deben ir a la imagen:
+#   - proyectos.yaml: se monta como volumen (no se hornea — decisión §3.2 discusión)
+#   - .venv/: venv de desarrollo; el Dockerfile crea uno limpio dentro de la imagen
+#   - tests/, pytest.ini: fuera del runtime de producción
+#   - __pycache__/: artefactos transitorios
+#   - .runtime/: tokens del lado agente; nunca debería estar aquí pero por si acaso
+
+proyectos.yaml
+.venv/
+tests/
+pytest.ini
+__pycache__/
+**/__pycache__/
+.runtime/
+.pytest_cache/
+*.pyc

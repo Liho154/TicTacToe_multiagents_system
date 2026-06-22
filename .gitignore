@@ -1,0 +1,33 @@
+# Entornos virtuales (¡MUY IMPORTANTE no subir esto!)
+venv/
+env/
+.env
+.venv/
+
+# Archivos compilados de Python (basura que genera el sistema)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Configuraciones de tu editor de código (PyCharm / VSCode / Android Studio)
+.idea/
+.vscode/
+*.iml
+
+# Archivos de registro y logs
+*.log
+
+# Bases de datos SQLite locales (he visto que tienes un server.db)
+*.db
+*.sqlite3
+server.db
+
+# Archivos de testing (pytest)
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Archivos específicos del Sistema Operativo
+.DS_Store
+Thumbs.db

@@ -1,0 +1,51 @@
+# =============================================================================
+# /opt/prosody-docker/docker-compose.yml
+# =============================================================================
+# Prosody XMPP + Registro REST — Prácticas SMA (sinbad2.ujaen.es)
+#
+# Sustituye al docker-compose.yml anterior que usaba prosodyim/prosody:0.12.
+# Ahora apunta a la imagen combinada ssmmaa/xmpp-registro:0.1,
+# que se construye desde /opt/repo/registro/Dockerfile y mantiene Prosody
+# 0.12 como base con Python 3.12 + uvicorn + el código del registro
+# supervisado por s6-overlay.
+#
+# Layout en sinbad2 (clean separation entre código y runtime):
+#
+#   /opt/repo/                          # clon del repo (código fuente, Dockerfile)
+#     └── registro/
+#         ├── Dockerfile
+#         ├── (paquete Python: app.py, almacen.py, ...)
+#         ├── s6/
+#         └── despliegue/
+#             ├── docker-compose.servidor.yml   ← este fichero
+#             └── ...
+#
+#   /opt/prosody-docker/                # runtime: lo que el contenedor lee
+#     ├── docker-compose.yml            (copia de este fichero)
+#     ├── prosody/
+#     │   ├── prosody.cfg.lua
+#     │   ├── modules-extra/
+#     │   └── proyectos.yaml            ← catálogo del registro
+#     └── certs/
+#         ├── prosody.crt
+#         └── prosody.key
+
+services:
+  prosody:
+    image: ssmmaa/xmpp-registro:0.1
+    container_name: prosody-sma
+    ports:
+      - "8022:5222"     # c2s — conexión de agentes SPADE
+      - "8020:8020"     # Registro REST
+    volumes:
+      - ./prosody/prosody.cfg.lua:/etc/prosody/prosody.cfg.lua:ro
+      - ./prosody/modules-extra:/etc/prosody/modules-extra:ro
+      - ./prosody/proyectos.yaml:/etc/registro/proyectos.yaml:ro
+      - ./certs/prosody.crt:/etc/prosody/certs/prosody.crt:ro
+      - ./certs/prosody.key:/etc/prosody/certs/prosody.key:ro
+      - prosody-data:/var/lib/prosody
+    restart: unless-stopped
+
+volumes:
+  prosody-data:
+    name: prosody-sma-data

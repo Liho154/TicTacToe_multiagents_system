@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visor Tic-Tac-Toe</title>
+    <link rel="stylesheet" href="/static/estilos.css">
+</head>
+
+<body>
+    <h1>Mesa: {{ agente_jid }}</h1>
+
+    <div class="panel-info">
+        <p>Estado: <strong id="estado">Cargando...</strong> | Turno: <strong id="turno">-</strong></p>
+        <p>Jugador <span class="ficha-X">X</span>: <span id="jugador-x">-</span></p>
+        <p>Jugador <span class="ficha-O">O</span>: <span id="jugador-o">-</span></p>
+        <p>Ganador: <strong id="ganador">-</strong></p>
+    </div>
+
+    <div class="game-container">
+        <div class="tablero">
+            {% for i in range(9) %}
+            <div class="celda" id="celda-{{ i }}"></div>
+            {% endfor %}
+        </div>
+
+        <div class="registro-seccion">
+            <h2>Registro de Movimientos</h2>
+            <ul id="historial"></ul>
+        </div>
+    </div>
+    <script src="/static/juego.js"></script>
+</body>
+</html>

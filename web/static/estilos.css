@@ -1,0 +1,41 @@
+body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        /* Cambiamos el color de fondo a un tono crema/beige suave */
+        background-color: #f5f5dc;
+        padding: 20px;
+    }
+
+    .panel-info { background: white; padding: 15px; border-radius: 8px; display: inline-block; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+    /* Contenedor principal para poner tablero e historial en paralelo */
+    .game-container {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 40px;
+        margin-top: 20px;
+    }
+
+    .tablero { display: grid; grid-template-columns: repeat(3, 100px); gap: 5px; }
+
+    .celda {
+        width: 100px; height: 100px; background: #fff;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 3em; font-weight: bold; border: 2px solid #333; border-radius: 5px;
+    }
+
+    /* Colores para las fichas */
+    .ficha-X { color: #e74c3c; } /* Rojo */
+    .ficha-O { color: #3498db; } /* Azul */
+
+    /* Ajustes para el historial a la derecha */
+    .registro-seccion { text-align: left; }
+    .registro-seccion h2 { margin-top: 0; text-align: center; }
+
+    #historial {
+        list-style-type: none; padding: 15px; width: 350px;
+        background: white; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        max-height: 400px; overflow-y: auto;
+    }
+    #historial li { padding: 8px 0; border-bottom: 1px solid #eee; font-family: monospace; }

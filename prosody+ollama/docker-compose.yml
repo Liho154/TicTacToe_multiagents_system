@@ -1,0 +1,126 @@
+# =============================================================================
+# Docker Compose — Pila SMA unificada (XMPP + Registro REST + LLM)
+# =============================================================================
+# Fuente única de verdad de la infraestructura local que comparten todos los
+# proyectos de la asignatura SMA (Villa Olivar y el proyecto del modo examen
+# vigente cada curso, entre otros). Levanta:
+#
+#   1. xmpp-registro  — Imagen combinada Prosody + servicio REST de
+#                       registro de proyectos (la MISMA que corre en
+#                       sinbad2.ujaen.es: ssmmaa/xmpp-registro:0.1).
+#                       Genera certificado TLS self-signed automáticamente.
+#                       Expone XMPP en 5222/5269 y REST en 8020.
+#
+#   2. ollama         — Servidor LLM local. Sustituye sinbad2ia.ujaen.es:8050
+#                       cuando el alumno trabaja fuera del aula.
+#
+# ── Construcción previa de la imagen ────────────────────────────────────────
+#   make build         (o docker build -t ssmmaa/xmpp-registro:0.1 -f registro/Dockerfile registro/)
+#
+# ── Uso ─────────────────────────────────────────────────────────────────────
+#   make up            # Arrancar todo
+#   make test          # Ejecutar las seis suites de verificación
+#   make logs          # Ver logs en tiempo real
+#   make down          # Parar (conserva datos)
+#   make clean         # Parar y borrar volúmenes
+#
+# ── Política de volúmenes ───────────────────────────────────────────────────
+# - prosody_data y prosody_certs: locales al proyecto Compose. No se nombran
+#   explícitamente, así que Compose les añade el prefijo del proyecto
+#   (por defecto "ssmmaa-infraestructura"). Esto evita los conflictos de
+#   UID que aparecían cuando varios proyectos del aula compartían el
+#   mismo volumen físico.
+# - ollama_data: GLOBAL (`ssmmaa-ollama-data`). Compartido entre todas las
+#   pilas de la asignatura para no duplicar GB de modelos LLM en disco.
+# =============================================================================
+
+services:
+  # ── Servidor XMPP + Registro REST ──────────────────────────────────────────
+  # Imagen combinada con s6-overlay supervisando cuatro servicios internos:
+  #   - generar-cert-prosody (oneshot)     → cert TLS self-signed (10 años)
+  #   - verificar-proyectos-yaml (oneshot) → fail-fast si el catálogo es inválido
+  #   - prosody (longrun)                  → servidor XMPP (5222 + 5269)
+  #   - registro (longrun)                 → uvicorn FastAPI (8020)
+  xmpp-registro:
+    image: ssmmaa/xmpp-registro:0.1
+    container_name: xmpp-registro-ssmmaa
+    ports:
+      - "5222:5222"     # Cliente-a-servidor (c2s) — conexión de los agentes
+      - "5269:5269"     # Servidor-a-servidor (s2s) — federación (no usado)
+      - "8020:8020"     # Registro REST de proyectos
+    volumes:
+      # Configuración Prosody con dominio "localhost" y MUC en
+      # conference.localhost. Se monta como volumen para no rebuildar la
+      # imagen al ajustar parámetros.
+      - ./xmpp/prosody.cfg.lua:/etc/prosody/prosody.cfg.lua:ro
+      # Módulos personalizados de Prosody (.lua) que no vienen empaquetados
+      # con la distribución. Hoy contiene mod_examen_friendly_error.lua,
+      # del modo examen; añadir nuevos es soltar el .lua en xmpp/
+      # y declararlo en 'modules_enabled' de prosody.cfg.lua. La directiva
+      # 'plugin_paths' del prosody.cfg.lua apunta a este punto de montaje.
+      - ./xmpp:/etc/prosody/modules-extra:ro
+      # Catálogo de proyectos hospedados. Editar y reiniciar el contenedor
+      # para añadir un nuevo proyecto al registro.
+      - ./registro/proyectos.yaml:/etc/registro/proyectos.yaml:ro
+      # Persistencia entre arranques.
+      - prosody_data:/var/lib/prosody
+      - prosody_certs:/etc/prosody/certs
+    restart: unless-stopped
+
+  # ── Servidor LLM (Ollama) ──────────────────────────────────────────────────
+  # Tras el primer arranque hay que descargar al menos un modelo:
+  #   make pull-modelo   (o docker compose exec ollama ollama pull llama3.2:3b)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama-ssmmaa
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    # ── Ajuste de rendimiento (especialmente para la familia Qwen3) ──────────
+    # Ollama en Docker sobre macOS Apple Silicon **no accede a Metal**: toda
+    # inferencia es 100 % CPU. Para que los modelos con razonamiento explícito
+    # (qwen3:*, gpt-oss) sean usables, conviene reducir el coste por *token*
+    # y evitar recargas innecesarias del modelo entre series:
+    #
+    #   - OLLAMA_KEEP_ALIVE=24h
+    #       Mantiene el modelo cargado en memoria entre sondas. Por defecto
+    #       Ollama lo descarga a los 5 min de inactividad, lo que añade
+    #       segundos de *cold load* a cada ciclo de verificación.
+    #
+    #   - OLLAMA_FLASH_ATTENTION=1
+    #       Implementación de atención con menos movimientos de memoria.
+    #       Acelera entre un 10 % y un 30 % la generación en CPU, sobre
+    #       todo en arquitecturas con cabezas grandes (Qwen3).
+    #
+    #   - OLLAMA_KV_CACHE_TYPE=q8_0
+    #       Cuantiza el KV cache a 8 bits. Reduce a la mitad la memoria del
+    #       contexto y acelera el *prefill*, lo que se nota cuando el modelo
+    #       acumula tokens dentro de un bloque <think>...</think>.
+    #
+    # Para entornos con GPU NVIDIA estos parámetros también ayudan, aunque
+    # la mejora relativa es menor (la GPU absorbe gran parte del coste).
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+      - OLLAMA_FLASH_ATTENTION=1
+      - OLLAMA_KV_CACHE_TYPE=q8_0
+    restart: unless-stopped
+    # ── GPU NVIDIA (opcional) ────────────────────────────────────────────────
+    # Solo Linux y Windows con WSL2; macOS Apple Silicon usa Metal nativo,
+    # considere instalar Ollama nativo (https://ollama.com/download/mac).
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+volumes:
+  # Volúmenes Prosody anónimos (Compose los nombra <proyecto>_<volumen>).
+  # Aislamiento automático por COMPOSE_PROJECT_NAME.
+  prosody_data:
+  prosody_certs:
+  # Volumen Ollama compartido por todas las pilas de la asignatura.
+  ollama_data:
+    name: ssmmaa-ollama-data

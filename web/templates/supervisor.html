@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supervisor · Tic-Tac-Toe Multi-Sala</title>
+
+    <!-- Tipografías accesibles:
+         Atkinson Hyperlegible — diseñada por el Braille Institute para baja visión
+         JetBrains Mono — legibilidad superior en tamaños pequeños -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <!-- Estilos del dashboard con paletas WCAG AA -->
+    <link rel="stylesheet" href="/supervisor/static/supervisor.css?v=7">
+</head>
+<body data-modo="{{MODO}}">
+
+    <!-- ─── HEADER STICKY ──────────────────────────────────────────── -->
+    <header class="sv-header">
+        <!-- Primera fila: título a la izquierda, controles habituales
+             a la derecha. Mantiene la maquetación original. -->
+        <div class="sv-header-row">
+            <div class="sv-header-left">
+                <div class="sv-header-icon">
+                    <svg viewBox="0 0 30 30" width="24" height="24"
+                         fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round">
+                        <!-- Cuadrícula -->
+                        <line x1="10" y1="2" x2="10" y2="28"/>
+                        <line x1="20" y1="2" x2="20" y2="28"/>
+                        <line x1="2" y1="10" x2="28" y2="10"/>
+                        <line x1="2" y1="20" x2="28" y2="20"/>
+                        <!-- X en celda superior-izquierda -->
+                        <line x1="3" y1="3" x2="8" y2="8"
+                              stroke="var(--x-color)"/>
+                        <line x1="8" y1="3" x2="3" y2="8"
+                              stroke="var(--x-color)"/>
+                        <!-- O en celda central -->
+                        <circle cx="15" cy="15" r="3"
+                                stroke="var(--o-color)"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>Supervisor · Tic-Tac-Toe Multi-Sala</h1>
+                    <div class="sv-header-status">
+                        <!-- Indicador de conexión: verde con pulso
+                             cuando el panel recibe datos del agente,
+                             rojo y fijo cuando el agente ha dejado
+                             de responder (proceso terminado o panel
+                             desconectado). -->
+                        <div class="sv-online-dot"
+                             id="sv-connection-dot"
+                             data-conexion="conectado"
+                             aria-live="polite"
+                             title="Conexión con el agente"></div>
+                        <span class="sv-connection-state"
+                              id="sv-connection-state">Conectado</span>
+                        <span class="sv-header-jid" id="sv-supervisor-jid">
+                            supervisor@localhost
+                        </span>
+                        <!-- Servidor XMPP activo. El icono distingue
+                             el servidor de la asignatura, el Prosody
+                             local en Docker y el Prosody local
+                             nativo. Solo visible en los modos activos
+                             (examen, laboratorio, torneo); CSS lo
+                             oculta en modo consulta. -->
+                        <span class="sv-xmpp" data-tipo="{{XMPP_TIPO}}"
+                              id="sv-xmpp" title="{{XMPP_DESC}}">
+                            <!-- Servidor de la asignatura -->
+                            <svg class="sv-xmpp-icono sv-xmpp-icono--servidor"
+                                 viewBox="0 0 24 24" width="14" height="14"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round"
+                                 aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="7"
+                                      rx="1.5"/>
+                                <rect x="3" y="13" width="18" height="7"
+                                      rx="1.5"/>
+                                <line x1="7" y1="7.5" x2="7" y2="7.5"/>
+                                <line x1="7" y1="16.5" x2="7" y2="16.5"/>
+                            </svg>
+                            <!-- Prosody local en contenedor Docker -->
+                            <svg class="sv-xmpp-icono sv-xmpp-icono--docker"
+                                 viewBox="0 0 24 24" width="14" height="14"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round"
+                                 stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="13" width="7" height="7"
+                                      rx="1"/>
+                                <rect x="14" y="13" width="7" height="7"
+                                      rx="1"/>
+                                <rect x="8.5" y="5" width="7" height="7"
+                                      rx="1"/>
+                            </svg>
+                            <!-- Prosody local nativo en el equipo -->
+                            <svg class="sv-xmpp-icono sv-xmpp-icono--local"
+                                 viewBox="0 0 24 24" width="14" height="14"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round"
+                                 stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="12"
+                                      rx="1.5"/>
+                                <line x1="9" y1="20" x2="15" y2="20"/>
+                                <line x1="12" y1="16" x2="12" y2="20"/>
+                            </svg>
+                            <span class="sv-xmpp-host">{{XMPP_HOST}}</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="sv-header-right">
+                <!-- Tiempo de ejecución activo del agente. Solo
+                     visible en modo activo (data-modo="examen"); en
+                     modo consulta el contenedor se oculta por CSS,
+                     porque no hay agente en vivo cuyo tiempo
+                     mostrar. -->
+                <div class="sv-uptime-box" id="sv-uptime-box"
+                     data-conexion="conectado"
+                     title="Tiempo de ejecución activo del agente">
+                    <span class="sv-ejecucion-label">Tiempo activo:</span>
+                    <span class="sv-uptime" id="sv-uptime">--:--:--</span>
+                </div>
+                <!-- Selector de ejecuciones: solo tiene sentido en
+                     modo consulta para navegar por el histórico de
+                     la BD. CSS lo oculta en modo activo. -->
+                <div class="sv-ejecucion-selector"
+                     id="sv-ejecucion-selector-box">
+                    <label for="sv-ejecucion-select"
+                           class="sv-ejecucion-label">Ejecucion:</label>
+                    <select id="sv-ejecucion-select"
+                            class="sv-ejecucion-select">
+                        <option value="live" selected>En vivo</option>
+                    </select>
+                </div>
+                <span class="sv-clock" id="sv-clock">--:--:--</span>
+                <div class="sv-global-stats" id="sv-global-stats">
+                    0 salas · 0 informes
+                </div>
+                <button class="sv-finalizar-btn" id="sv-finalizar-torneo"
+                        title="Finalizar el torneo y detener el supervisor">
+                    ⏹ Finalizar torneo
+                </button>
+                <button class="sv-theme-toggle" id="theme-toggle"
+                        aria-label="Cambiar a modo diurno"
+                        title="Cambiar a modo diurno">
+                    <div class="sv-theme-toggle-knob" id="theme-toggle-knob">
+                        🌙
+                    </div>
+                </button>
+            </div>
+        </div>
+        <!-- Segunda fila: selector de base de datos.
+             Solo se muestra cuando data-modo="consulta"; en modo
+             en vivo permanece oculta vía CSS y, además, los
+             endpoints que alimenta devuelven 404. -->
+        <div class="sv-header-row sv-header-row-bd"
+             id="sv-bd-selector">
+            <div class="sv-bd-selector">
+                <label for="sv-bd-select"
+                       class="sv-ejecucion-label">Base de datos:</label>
+                <select id="sv-bd-select"
+                        class="sv-ejecucion-select">
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- ─── LAYOUT: SIDEBAR + MAIN ────────────────────────────────── -->
+    <div class="sv-layout">
+
+        <!-- ─── SIDEBAR: SALAS MUC ────────────────────────────────── -->
+        <aside class="sv-sidebar">
+            <div class="sv-sidebar-title">Salas de juego MUC</div>
+
+            <!-- Lista de salas generada dinámicamente por JS -->
+            <div id="sv-salas-list"></div>
+
+            <!-- Leyenda informativa -->
+            <div class="sv-sidebar-info">
+                <div class="sv-sidebar-info-title">
+                    Información del supervisor
+                </div>
+                <div class="sv-sidebar-info-text">
+                    Presencia MUC (XEP-0045) para saber qué agentes
+                    están conectados. Informes FIPA-ACL recibidos
+                    cuando cada partida finaliza (victoria, empate
+                    o abortada).
+                </div>
+            </div>
+        </aside>
+
+        <!-- ─── ÁREA PRINCIPAL ─────────────────────────────────────── -->
+        <main class="sv-main" id="sv-main-content">
+
+            <!-- Cabecera de la sala activa -->
+            <div class="sv-sala-header" style="margin-bottom:18px">
+                <h2 id="sv-sala-nombre">—</h2>
+                <div class="sv-sala-header-desc" id="sv-sala-desc"></div>
+            </div>
+
+            <!-- Stats de la sala (6 cajas) -->
+            <div class="sv-stats-grid" id="sv-stats"></div>
+
+            <!-- Tabs: Informes | Agentes | Clasificación | Log -->
+            <div class="sv-tabs" id="sv-tabs" role="tablist"
+                 aria-label="Secciones del dashboard"></div>
+
+            <!-- Contenido del panel activo -->
+            <div id="sv-panel-content" role="tabpanel"></div>
+
+            <!-- Footer -->
+            <footer class="sv-footer">
+                <span>
+                    Sistemas Multiagente · Universidad de Jaén
+                    · Departamento de Informática
+                </span>
+                <span>
+                    SPADE · MUC XEP-0045 · Ontología tictactoe
+                </span>
+            </footer>
+        </main>
+    </div>
+
+    <!-- ─── MODAL: DETALLE DE INFORME ──────────────────────────────── -->
+    <div class="sv-modal-overlay hidden" id="modal-overlay"
+         role="dialog" aria-label="Detalle del informe de partida">
+        <div class="sv-modal" onclick="event.stopPropagation()">
+            <!-- Botón cerrar (fuera del body para mantener posición) -->
+            <div style="display:flex;justify-content:flex-end;
+                        margin-bottom:-8px">
+                <button class="sv-modal-close" id="modal-close"
+                        aria-label="Cerrar detalle">✕</button>
+            </div>
+            <!-- Contenido dinámico del modal -->
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Lógica del dashboard (polling + renderizado) -->
+    <script src="/supervisor/static/supervisor.js?v=7"></script>
+</body>
+</html>

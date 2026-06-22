@@ -1,0 +1,185 @@
+# config.yaml — Configuración centralizada del sistema Tic-Tac-Toe Multiagente
+#
+# Este fichero define los perfiles de conexión para los dos servicios
+# que el sistema puede necesitar: el servidor XMPP (obligatorio para todos
+# los niveles de estrategia) y el servicio LLM (solo para estrategia
+# nivel 4).
+#
+# USO:
+#   Cambiar los campos "perfil_activo" para alternar entre entornos
+#   sin modificar ningún fichero de código fuente.
+#
+# PERFILES XMPP:
+#   - local:    Prosody local del repositorio de infraestructura de
+#               la asignatura. Permite **simular** el examen en el
+#               propio equipo del alumno antes de la prueba (mismo
+#               componente MUC dedicado, misma directiva
+#               'restrict_room_creation = "admin"'). Es el perfil
+#               que se utiliza cuando el supervisor del profesor
+#               también se arranca en modo simulación local.
+#
+# PERFILES LLM (solo necesario para la estrategia nivel 4):
+#   - ninguno:  No se usa ningún servicio LLM (VALOR POR DEFECTO).
+#               La estrategia nivel 4 NO es obligatoria: si tus
+#               jugadores solo emplean los niveles 1 a 3, deja este
+#               valor y el sistema arrancará sin pedir ninguna clave.
+#   - gemini:   API de Google AI Studio. El alumno obtiene una clave
+#               gratuita en https://aistudio.google.com/apikey y la
+#               exporta como variable de entorno antes de arrancar:
+#                   export GOOGLE_API_KEY="..."
+#
+# IMPORTANTE: el perfil LLM se elige con 'llm.perfil_activo', un
+# selector INDEPENDIENTE de 'xmpp.perfil_activo'. Cambiar el perfil
+# XMPP a "servidor" NO cambia el perfil LLM: son dos campos
+# distintos y cada uno debe ajustarse por separado.
+
+
+# ══════════════════════════════════════════════════════════════════
+# PERFIL XMPP — Servidor de comunicación entre agentes
+# ══════════════════════════════════════════════════════════════════
+
+xmpp:
+  perfil_activo: local    # "local" (simulación)
+
+  perfiles:
+    local:
+      host: localhost
+      puerto: 5222
+      dominio: localhost
+      servicio_muc: conference.localhost
+      servicio_muc_examen: examen.localhost
+      sala_tictactoe: tictactoe
+      password_defecto: secret
+      auto_register: true
+      verify_security: false
+
+
+
+# ══════════════════════════════════════════════════════════════════
+# PERFIL LLM — Servicio ("backend") para la estrategia nivel 4
+# ══════════════════════════════════════════════════════════════════
+# La estrategia de nivel 4 (LLM) es OPCIONAL. El campo
+# 'perfil_activo' admite tres valores:
+#
+#   - ninguno:  no se usa ningún LLM (VALOR POR DEFECTO). El sistema
+#               arranca sin pedir ninguna API key. Es la opción
+#               correcta para los alumnos que solo prueban los
+#               niveles de estrategia 1, 2 y 3.
+#   - gemini:   API de Google AI Studio en la nube (nivel gratuito
+#               con API key personal).
+#   - servidor: Ollama del laboratorio en sinbad2ia.ujaen.es.
+#
+# Este selector es INDEPENDIENTE del de XMPP: elegir "servidor" en
+# 'xmpp.perfil_activo' no modifica 'llm.perfil_activo'. Si necesitas
+# LLM, debes cambiar ESTE campo explícitamente.
+#
+# Campo "proveedor": indica el tipo de servicio del perfil.
+#   - "gemini"  → API de Google AI Studio. Usa "api_key_env" para
+#                 indicar el nombre de la variable de entorno con la
+#                 clave (la clave NO se guarda en el YAML por
+#                 seguridad). No requiere "url_base".
+#   - "ollama"  → servidor Ollama remoto. Usa "url_base" y
+#                 modelos con prefijo "ollama_chat/".
+#
+# NOTA sobre el prefijo del modelo:
+#   - Para Gemini, ADK admite el modelo de forma nativa (sin
+#     LiteLlm); el nombre va sin prefijo: "gemini-2.5-flash", etc.
+#     Si se usa LiteLLM para verificación, el prefijo es "gemini/".
+#   - "ollama_chat/" es obligatorio para ADK + LiteLlm con Ollama
+#     (usa el "endpoint" de chat completion necesario para el
+#     "tool calling").
+#     NO usar "ollama/" sin _chat: puede provocar bucles infinitos.
+
+llm:
+  perfil_activo: ninguno
+
+  perfiles:
+    gemini:
+      proveedor: "gemini"
+      modelo: "gemini-2.5-flash"
+      # Nombre de la variable de entorno donde el código lee la clave.
+      # Obtener clave gratuita en https://aistudio.google.com/apikey
+      # y exportar antes de arrancar:  export GOOGLE_API_KEY="..."
+      api_key_env: "GOOGLE_API_KEY"
+
+
+
+# ══════════════════════════════════════════════════════════════════
+# VERIFICACIÓN DE CONEXIÓN LLM
+# ══════════════════════════════════════════════════════════════════
+# Parámetros usados por scripts de comprobación para validar la pila
+# configuración → LiteLLM → proveedor activo. Centralizados aquí
+# para que ningún script los fije directamente en el código.
+
+verificacion:
+  mensaje_prueba: >-
+    Responde en español con dos o tres frases. Define brevemente qué
+    es un sistema multiagente y menciona una característica que lo
+    distinga de un programa secuencial tradicional.
+  temperatura: 0.2
+  # Gemini 2.5/3 son modelos "thinking" — consumen parte del
+  # presupuesto de tokens en cadena de pensamiento interna. Por eso
+  # el límite es generoso, para que quede margen para la respuesta.
+  max_tokens: 1024
+
+
+# ══════════════════════════════════════════════════════════════════
+# DATOS DEL USUARIO Y MODALIDAD DE EJECUCIÓN
+# ══════════════════════════════════════════════════════════════════
+
+alumno:
+
+  usuario_uja: usuario_1
+
+  # Nick que el alumno prefiere ver en la sala MUC para sus propios
+  # agentes. Se separan tablero y jugador para que el profesor
+  # distinga visualmente cada rol en el panel del supervisor. Si el
+  # campo queda vacío (o se elimina), el lanzador toma 'usuario_uja'
+  # como base. En cualquier caso, la utilidad de creación de agentes
+  # añade un sufijo único por instancia ('-01', '-n2-03', ...) para
+  # que dentro de la sala no aparezcan dos ocupantes con el mismo
+  # nick: las 12 jugadoras del modo individual deben diferenciarse
+  # entre sí y, sobre todo, los nicks de un alumno no deben colisionar
+  # con los de otro.
+  nick_tablero: "tablero_x"
+  nick_jugador: "jugador_x"
+
+  # Modalidad activa: "laboratorio" | "torneo" | "examen".
+  # El día del examen, dejar en "examen".
+  modalidad: examen
+
+  submodo: individual
+
+  # Identificador del visor web (supervisor) solo posible teniendo
+  # el programa del supervisor.
+  pc: "PC-04"
+
+  # Lista de niveles de estrategia que se desean probar.
+  #   1 = Posicional   2 = Minimax   3 = LLM
+
+  niveles_estrategia: [2]
+
+
+# ══════════════════════════════════════════════════════════════════
+# PARÁMETROS GENERALES DEL SISTEMA
+# ══════════════════════════════════════════════════════════════════
+
+sistema:
+  # Intervalo en segundos entre consultas del jugador a la sala MUC
+  intervalo_busqueda_muc: 5
+
+  # Máximo de partidas simultáneas por jugador
+  max_partidas_simultaneas: 3
+
+  # Timeout de inscripción: segundos que un tablero espera al segundo jugador
+  timeout_inscripcion: 60
+
+  # Timeout de turno: segundos que un tablero espera la propuesta de un jugador
+  timeout_turno: 30
+
+  # Puerto base para la interfaz web de los tableros
+  # Cada tablero usará puerto_web_base + índice (0, 1, 2, ...)
+  puerto_web_base: 10080
+
+  # Nivel de logging (DEBUG, INFO, WARNING, ERROR)
+  nivel_log: INFO

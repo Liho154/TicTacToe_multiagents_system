@@ -1,0 +1,17 @@
+# Dependencias del servicio REST de registro de agentes.
+# Versiones mínimas validadas con Python 3.12+ (decisión §9 documento de discusión).
+
+# ── Producción ────────────────────────────────────────────────────────────
+fastapi>=0.115
+uvicorn[standard]>=0.34
+pydantic>=2.7
+pyyaml>=6.0
+
+# ── Desarrollo y tests ────────────────────────────────────────────────────
+# Estas dependencias se instalan también en la imagen Docker del contenedor
+# para poder lanzar la suite contra el servicio en local. En despliegues
+# futuros se podrán mover a un requirements-dev.txt si se quiere reducir
+# el tamaño de la imagen final.
+pytest>=8.0
+pytest-asyncio>=0.23
+httpx>=0.27
